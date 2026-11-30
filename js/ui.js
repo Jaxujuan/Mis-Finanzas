@@ -71,16 +71,16 @@ const UI = (function () {
 
   /* Emojis por categoría o grupo (se pueden ampliar libremente). */
   const EMOJI = {
-    comida: '🍽️', snacks: '🍫', pasajes: '🚌', gasolina: '⛽', lavado: '🧽', mantenimiento: '🔧',
+    comida: '🍽️', mercado: '🛒', 'comida fuera': '🍔', snacks: '🍫', taxi: '🚕', viajes: '✈️', pasajes: '🚌', gasolina: '⛽', lavado: '🧽', mantenimiento: '🔧',
     celular: '📱', gas: '🔥', hijos: '🐶', claude: '🤖', temu: '📦', suplementos: '💊', gym: '🏋️',
     electrodomesticos: '🔌', juegos: '🎮', cine: '🎬', ocio: '🎉', ropa: '👕', aseo: '🧴', barbero: '💈',
     imprevistos: '⚠️', regalos: '🎁', reuniones: '🍻', sueldo: '💼', 'ingreso extra': '💸',
-    'movimiento interno': '🔁', alimentacion: '🍽️', transporte: '🚌', carro: '🚗', servicios: '💡',
-    perritos: '🐶', suscripciones: '🔁', importaciones: '📦', deporte: '🏋️', hogar: '🏠',
-    entretenimiento: '🎮', 'cuidado personal': '💈', social: '🎁', otros: '🧾',
+    'movimiento interno': '🔁', alimentacion: '🍽️', transporte: '🛣️', carro: '🚗', servicios: '💡',
+    perritos: '🐶', suscripciones: '🗓️', importaciones: '📦', deporte: '💪', hogar: '🏠',
+    entretenimiento: '🎭', 'cuidado personal': '🪞', social: '🥳', otros: '🧾',
     'ingresos fijos': '💼', 'ingresos variables': '💸', 'movimientos internos': '🔁'
   };
-  const TYPE_EMOJI = { ingreso: '💰', gasto: '🧾', retiro: '🏧', deposito: '🏦', gasto_trabajo: '💼', reembolso: '↩️', interno: '🔁' };
+  const TYPE_EMOJI = { ingreso: '💰', gasto: '🧾', retiro: '🏧', deposito: '🏦', gasto_trabajo: '🤝', reembolso: '↩️', interno: '🔁' };
 
   function emojiFor(categoria, grupo, tipo) {
     return EMOJI[norm(categoria)] || EMOJI[norm(grupo)] || TYPE_EMOJI[tipo] || '🧾';
