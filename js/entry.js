@@ -287,7 +287,7 @@ const Entry = (function () {
         (showCat ? '<label' + m('categoria') + '><span>Categoría</span>' + sel('categoria', catsFor(it.kind), it.categoria, 'Elegir…') + '</label>' : '') +
         '<label' + m('medio') + '><span>Medio</span>' + sel('medio', o.medios, it.medio, 'Elegir…') + '</label>' +
         '<label><span>Fecha</span><input type="date" data-f="fecha" value="' + UI.esc(it.fecha || today) + '" max="' + today + '"></label>' +
-        (o.hasDescripcion ? '<label class="full"><span>Descripción</span><input data-f="descripcion" value="' + UI.esc(it.descripcion || '') + '" maxlength="80" placeholder="Opcional: lugar o detalle"></label>' : '') +
+        (o.hasDescripcion ? '<label class="full"><span>Etiqueta o detalle</span><input data-f="descripcion" value="' + UI.esc(it.descripcion || '') + '" maxlength="80" placeholder="Opcional: #evento o detalle"></label>' : '') +
         '</div>' + dateNote + (miss.length ? '<div class="entry-note">Completa: ' + miss.join(', ') + '</div>' : '') + '</div>';
     }).join('');
     html += '<button class="btn btn-ghost btn-block" data-a="add">' + UI.icon('plus') + 'Agregar otro</button>';

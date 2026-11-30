@@ -2,7 +2,7 @@
    app.js · estado, navegación, carga de datos y eventos
    ========================================================= */
 const App = (function () {
-  const VERSION = '1.3.3';
+  const VERSION = '1.4.0';
   const $ = function (id) { return document.getElementById(id); };
   const AUTO_KEY = 'mf.autoMs';
 
@@ -265,6 +265,7 @@ const App = (function () {
       else if (a === 'day') { st.table.day = el.dataset.date; st.table.kind = ''; setView('movimientos'); }
       else if (a === 'clearDay') { st.table.day = ''; rerender('movimientos'); }
       else if (a === 'kind') { st.table.kind = el.dataset.kind; rerender('movimientos'); }
+      else if (a === 'tag') { st.table.search = el.dataset.tag || ''; st.table.kind = ''; rerender('movimientos'); }
       else if (a === 'more') { st.table.limit += 80; rerender('movimientos'); }
       else if (a === 'moreTab') { st.moreTab = el.dataset.tab; rerender('mas'); }
       else if (a === 'mov') {

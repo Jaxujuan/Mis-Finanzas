@@ -55,7 +55,8 @@ const Parser = (function () {
     [['Reuniones'], ['cuota', 'almuerzo familiar', 'cena del trabajo', 'cena de trabajo', 'cena trabajo', 'reunion', 'junta', 'pollada', 'parrillada', 'vaca', 'chancha', 'cumpleanos de']],
     [['Regalos'], ['regalo', 'regalos', 'obsequio', 'presente para']],
     [['Viajes'], ['viaje', 'viajes', 'hotel', 'hospedaje', 'hostal', 'airbnb', 'vuelo', 'pasaje aereo', 'boleto de avion', 'latam', 'jetsmart', 'sky airline', 'tour', 'excursion']],
-    [['Comida', 'Alimentacion', 'Alimentos'], ['comida', 'almuerzo', 'almorce', 'menu', 'cena', 'cene', 'desayuno', 'lonche', 'restaurante', 'chifa', 'pollo', 'polleria', 'broaster', 'ceviche', 'cevicheria', 'hamburguesa', 'pizza', 'delivery', 'rappi', 'pedidosya', 'mercado', 'supermercado', 'plaza vea', 'tottus', 'metro', 'wong', 'vivanda', 'makro', 'mass', 'bodega', 'pan', 'panaderia', 'verduras', 'frutas', 'abarrotes', 'comi', 'sanguche', 'anticucho']],
+    [['Mercado', 'Comida', 'Alimentacion', 'Alimentos'], ['mercado', 'supermercado', 'plaza vea', 'tottus', 'metro', 'wong', 'vivanda', 'makro', 'mass', 'bodega', 'pan', 'panaderia', 'verduras', 'frutas', 'fruta', 'abarrotes', 'platanos', 'pollo crudo', 'carne', 'huevos', 'arroz', 'compras de la casa']],
+    [['Comida fuera', 'Comida', 'Alimentacion', 'Alimentos'], ['comida', 'almuerzo', 'almorce', 'menu', 'cena', 'cene', 'desayuno', 'lonche', 'restaurante', 'chifa', 'polleria', 'pollo a la brasa', 'broaster', 'ceviche', 'cevicheria', 'hamburguesa', 'pizza', 'dominos', 'bembos', 'mcdonalds', 'mc donalds', 'kfc', 'popeyes', 'burger king', 'norkys', 'pardos', 'delivery', 'rappi', 'pedidosya', 'comi', 'sanguche', 'anticucho', 'anticuchos', 'mcbacon', 'combo']],
     [['Snacks', 'Tambo'], ['snack', 'snacks', 'chocolate', 'galleta', 'galletas', 'gaseosa', 'helado', 'golosina', 'dulce', 'papitas', 'tambo', 'oxxo', 'cafe', 'starbucks', 'chifles', 'piqueo', 'mcflurry', 'camote frito', 'canchita']],
     [['Taxi', 'Pasajes', 'Transporte', 'Movilidad'], ['taxi', 'uber', 'didi', 'cabify', 'indrive', 'indriver', 'beat']],
     [['Pasajes', 'Transporte', 'Movilidad'], ['combi', 'bus', 'micro', 'metropolitano', 'corredor', 'colectivo', 'pasaje', 'pasajes', 'tren', 'linea 1', 'mototaxi', 'peaje']],
@@ -73,7 +74,7 @@ const Parser = (function () {
     [['Electrodomesticos'], ['electrodomestico', 'licuadora', 'microondas', 'refrigeradora', 'refri', 'lavadora', 'plancha', 'ventilador', 'hervidor', 'olla arrocera']],
     [['Juegos'], ['juego', 'juegos', 'steam', 'playstation', 'ps5', 'xbox', 'nintendo', 'videojuego']],
     [['Cine'], ['cine', 'cineplanet', 'cinemark', 'pelicula', 'canchita']],
-    [['Ocio'], ['salida', 'bowling', 'karaoke', 'discoteca', 'bar', 'tragos', 'cerveza', 'chela', 'chelas', 'fiesta', 'paseo', 'concierto', 'entradas']],
+    [['Ocio'], ['salida', 'bowling', 'karaoke', 'discoteca', 'bar', 'tragos', 'cerveza', 'cervezas', 'chela', 'chelas', 'cerveceria', 'trago', 'pisco', 'ron', 'vodka', 'fiesta', 'paseo', 'concierto', 'entradas']],
     [['Ropa'], ['ropa', 'polo', 'zapatillas', 'zapatos', 'pantalon', 'casaca', 'camisa', 'short', 'medias', 'saga', 'ripley', 'oechsle', 'zara', 'lavanderia', 'tintoreria', 'lavado de ropa', 'lavado en seco', 'terno', 'costurera', 'arreglo de ropa']],
     [['Aseo'], ['aseo', 'shampoo', 'champu', 'jabon', 'pasta dental', 'desodorante', 'papel higienico', 'detergente', 'limpieza', 'inkafarma', 'mifarma', 'farmacia']],
     [['Barbero'], ['barbero', 'barberia', 'peluqueria', 'corte de pelo', 'corte']],
@@ -234,6 +235,9 @@ const Parser = (function () {
   /* ---------------- Interpretar un segmento ---------------- */
   function parseSegment(seg, ctx) {
     const o = ctx.options;
+    // Etiquetas (#evento): se guardan tal cual al final de la descripción y no se interpretan
+    const tagsFound = String(seg).match(/#[0-9A-Za-zÁÉÍÓÚáéíóúÑñÜü_]+/g) || [];
+    seg = String(seg).replace(/#[0-9A-Za-zÁÉÍÓÚáéíóúÑñÜü_]+/g, ' ');
     const dates = stripDates(norm(seg), ctx.today);
     const tokens = dates.text.split(' ').filter(Boolean);
     const used = {};
@@ -299,6 +303,7 @@ const Parser = (function () {
     let descripcion = descr;
     if (norm(descripcion) === norm(categoria)) descripcion = '';
     if (mentioned && norm(descripcion).indexOf(norm(mentioned)) < 0) descripcion = descripcion ? descripcion + ' · ' + mentioned : mentioned;
+    if (tagsFound.length) descripcion = (descripcion ? descripcion + ' ' : '') + tagsFound.join(' ');
 
     const item = {
       tipo: tipo, kind: kind, categoria: categoria, grupo: catEntry ? catEntry.grupo : '',

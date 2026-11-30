@@ -165,15 +165,32 @@ const Views = (function () {
       if (m.tipo === 'gasto') byDay[day].spent += m.monto;
     });
     const kinds = [['', 'Todos'], ['gasto', 'Gastos'], ['ingreso', 'Ingresos'], ['otros', 'Otros']];
+    // Etiquetas (#evento) del periodo con su total de gasto
+    const tags = {};
+    d.movements.forEach(function (m) {
+      (String(m.descripcion || '').match(/#[0-9a-záéíóúñü_]+/gi) || []).forEach(function (tg) {
+        const k = tg.toLowerCase();
+        if (!tags[k]) tags[k] = { tag: tg, total: 0, n: 0 };
+        tags[k].n++;
+        if (m.tipo === 'gasto') tags[k].total += m.monto;
+      });
+    });
+    const tagList = Object.keys(tags).map(function (k) { return tags[k]; }).sort(function (x, y) { return y.total - x.total; });
     const total = rows.reduce(function (s, m) { return s + (m.tipo === 'gasto' ? m.monto : 0); }, 0);
 
     let html = '<div class="card-head" style="margin:4px 2px 10px"><div><h3 class="card-title" style="font-size:20px">Movimientos</h3>' +
       '<div class="card-sub">' + rows.length + ' en ' + esc(d.meta.periodLabel.toLowerCase()) + ' · gastos ' + money(total) + '</div></div>' +
       '<button class="btn" data-action="manual" style="height:40px">' + UI.icon('plus') + 'Agregar</button></div>' +
-      '<div class="search">' + UI.icon('search') + '<input id="movSearch" type="search" placeholder="Buscar categoría, lugar, medio…" value="' + esc(t.search) + '"></div>' +
+      '<div class="search">' + UI.icon('search') + '<input id="movSearch" type="search" placeholder="Buscar categoría, lugar, #etiqueta…" value="' + esc(t.search) + '"></div>' +
       '<div class="chip-row">' + kinds.map(function (k) {
         return '<button class="chip' + (t.kind === k[0] ? ' active' : '') + '" data-action="kind" data-kind="' + k[0] + '">' + k[1] + '</button>';
       }).join('') + '</div>';
+    if (tagList.length) {
+      html += '<div class="chip-row" style="margin-top:6px">' + tagList.map(function (tg) {
+        const on = UI.norm(t.search) === UI.norm(tg.tag);
+        return '<button class="chip' + (on ? ' active' : '') + '" data-action="tag" data-tag="' + esc(on ? '' : tg.tag) + '">' + esc(tg.tag) + ' · ' + money(tg.total) + '</button>';
+      }).join('') + '</div>';
+    }
     if (t.day) {
       html += '<div class="filter-note" style="margin-top:10px"><span>' + esc(UI.dayLabel(t.day)) + '</span><button data-action="clearDay">Quitar filtro ✕</button></div>';
     }
