@@ -37,7 +37,7 @@ const Views = (function () {
     const hero = '<div class="card hero">' +
       '<div class="hero-label">' + (monthly ? 'Gastado en ' + esc(monthShort(d.meta.periodLabel)) : 'Gastado en ' + esc(d.meta.periodLabel.toLowerCase())) + '</div>' +
       '<div class="hero-amount num"><small>S/</small>' + parts.value + '</div>' +
-      '<div class="hero-meta">' + meta + '</div>' + chart + projection + '</div>';
+      '<div class="hero-meta">' + meta + '</div>' + reimbursableNote(k.reimbursable) + chart + projection + '</div>';
 
     const free = k.free;
     const freeCard = free
@@ -46,13 +46,13 @@ const Views = (function () {
         '<div class="mini-foot">Tras fijos y fondos ›</div></button>'
       : '<div class="card mini accent"><div class="mini-label">Flujo neto</div><div class="mini-value num">' + money(k.net.value, { plus: true }) + '</div><div class="mini-foot">Ingresos − gastos</div></div>';
     const minis = '<div class="grid-2" style="margin-bottom:12px">' +
-      '<div class="card mini"><div class="mini-label"><span class="dot" style="background:var(--income)"></span>Ingresos</div>' +
-      '<div class="mini-value num">' + money(k.income.value) + '</div><div class="mini-foot">Te queda ' + money(k.net.value) + '</div></div>' + freeCard + '</div>';
+      '<button class="card mini" data-action="income" style="text-align:left;width:100%"><div class="mini-label"><span class="dot" style="background:var(--income)"></span>Ingresos</div>' +
+      '<div class="mini-value num">' + money(k.income.value) + '</div><div class="mini-foot">Te queda ' + money(k.net.value) + ' ›</div></button>' + freeCard + '</div>';
 
     const b = d.balances.current;
     const chips = '<div class="chips-row">' +
       chip('🏦 Banco', b.banco) + chip('💵 Efectivo', b.efectivo) +
-      (b.porCobrar ? chip('💼 Por cobrar', b.porCobrar) : '') + chip('📈 Patrimonio', b.patrimonio) + '</div>';
+      (b.porCobrar ? chip('💼 Por cobrar ›', b.porCobrar, 'receivable') : '') + chip('📈 Patrimonio', b.patrimonio) + '</div>';
 
     const left = hero + minis + chips + dailyCard(d);
     const right = alertsCard(d) + budgetPreview(d) + fixedPreview(d) + recentCard(d);
@@ -60,8 +60,66 @@ const Views = (function () {
     if (p && (p.current.length || p.previous.length)) Charts.pace('chartPace', p);
   }
 
-  function chip(label, value) {
-    return '<div class="bal-chip"><span>' + label + '</span><b class="num' + (value < 0 ? ' neg' : '') + '">' + money(value) + '</b></div>';
+  function chip(label, value, action) {
+    const el = action ? 'button' : 'div';
+    return '<' + el + ' class="bal-chip"' + (action ? ' data-action="' + action + '"' : '') + '><span>' + label + '</span><b class="num' + (value < 0 ? ' neg' : '') + '">' + money(value) + '</b></' + el + '>';
+  }
+
+  /** Aclara que lo pagado por otros no está sumado en el gasto del periodo. */
+  function reimbursableNote(r) {
+    if (!r || !(r.paid > 0)) return '';
+    return '<div class="hero-note">Solo tu gasto. No incluye ' + money(r.paid) + ' reembolsables.</div>';
+  }
+
+  /** Subtítulo con su total y la lista de movimientos que lo componen. */
+  function breakdownGroup(name, total, items) {
+    return '<div class="day-head"><span>' + esc(name) + '</span><span class="num">' + money(total) + '</span></div>' +
+      '<div class="card" style="padding:4px 14px">' + items.map(breakdownRow).join('') + '</div>';
+  }
+
+  /** Fila de un desglose: muestra la fecha y resta lo devuelto, para que las filas sumen el total. */
+  function breakdownRow(m) {
+    return '<button class="row" data-action="mov" data-id="' + m.id + '">' + UI.iconBox(m.tipo === 'reembolso' ? '' : m.categoria, m.grupo, m.tipo) +
+      '<div class="row-main"><div class="row-title">' + esc(m.descripcion || m.categoria || m.tipoLabel) + '</div>' +
+      '<div class="row-sub">' + esc([m.fechaTexto, m.tipo === 'ingreso' ? m.medio : m.tipoLabel].join(' · ')) + '</div></div>' +
+      '<div class="row-amount num' + (m.tipo === 'reembolso' ? ' pos' : '') + '">' + money(m.tipo === 'reembolso' ? -m.monto : m.monto) + '</div></button>';
+  }
+
+  /** Desglose de Ingresos: los movimientos del periodo que suman el total, por categoría. */
+  function incomeDetail(d) {
+    const groups = {};
+    d.movements.forEach(function (m) {
+      if (m.tipo !== 'ingreso' || m.excluded) return;
+      const name = m.categoria || 'Sin categoría';
+      const g = groups[name] || (groups[name] = { name: name, total: 0, items: [] });
+      g.total += m.monto;
+      g.items.push(m);
+    });
+    const list = Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) { return b.total - a.total; });
+    const r = d.kpis.reimbursable;
+    return '<h2>Ingresos</h2><div class="voice-hint" style="text-align:left">Lo que suma tu ingreso de ' + esc(d.meta.periodLabel.toLowerCase()) + '.</div>' +
+      (list.length ? list.map(function (g) { return breakdownGroup(g.name, g.total, g.items); }).join('')
+        : UI.empty('💰', 'Sin ingresos', 'No hay ingresos registrados en este periodo.')) +
+      '<div class="stat total"><span>Total</span><span class="num">' + money(d.kpis.income.value) + '</span></div>' +
+      (r && r.refunded > 0 ? '<p class="muted" style="font-size:12.5px">No incluye ' + money(r.refunded) + ' que te devolvieron: es dinero que ya habías puesto, no un ingreso.</p>' : '') +
+      '<div class="sheet-actions"><button class="btn" data-action="closeSheet">Entendido</button></div>';
+  }
+
+  function paidFirst(items) {
+    const is = function (tipo) { return items.filter(function (m) { return m.tipo === tipo; }); };
+    return is('gasto_trabajo').concat(is('reembolso'));
+  }
+
+  /** Desglose de Por cobrar: cada grupo pendiente con lo pagado y lo ya cobrado. */
+  function receivableDetail(d) {
+    const r = d.receivable;
+    return '<h2>Por cobrar</h2><div class="voice-hint" style="text-align:left">Lo que pagaste por otros y aún no te devuelven, de cualquier mes.</div>' +
+      r.groups.map(function (g) {
+        return breakdownGroup(g.name, g.pending, paidFirst(g.items)) +
+          '<div class="budget-foot" style="margin:-4px 4px 12px"><span>Pagaste ' + money(g.paid) + '</span><span>Te devolvieron ' + money(g.refunded) + '</span></div>';
+      }).join('') +
+      '<div class="stat total"><span>Total</span><span class="num">' + money(r.total) + '</span></div>' +
+      '<div class="sheet-actions"><button class="btn" data-action="closeSheet">Entendido</button></div>';
   }
 
   function dailyCard(d) {
@@ -363,5 +421,5 @@ const Views = (function () {
 
   function providerName(p) { return p === 'gemini' ? 'Gemini' : p === 'anthropic' ? 'Claude' : 'IA'; }
 
-  return { home: home, movements: movements, movementDetail: movementDetail, budget: budget, more: more, providerName: providerName };
+  return { home: home, incomeDetail: incomeDetail, receivableDetail: receivableDetail, movements: movements, movementDetail: movementDetail, budget: budget, more: more, providerName: providerName };
 })();

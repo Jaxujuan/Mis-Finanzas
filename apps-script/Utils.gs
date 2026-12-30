@@ -22,10 +22,10 @@ function normalizeText(value) {
     .trim();
 }
 
-/** Limpia emojis y espacios sobrantes conservando mayúsculas y tildes (para mostrar). */
+/** Limpia emojis y espacios sobrantes conservando mayúsculas, tildes y #etiquetas (para mostrar). */
 function cleanLabel(value) {
   return String(value == null ? '' : value)
-    .replace(/[^\p{L}\p{N}\s.,()\-\/&]/gu, '')
+    .replace(/[^\p{L}\p{N}\s.,()\-\/&#]/gu, '')
     .replace(/\s+/g, ' ')
     .trim();
 }

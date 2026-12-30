@@ -7,7 +7,7 @@
  *   Flujo neto        = Ingresos − Gastos
  *   Tasa de ahorro    = Flujo neto / Ingresos × 100
  *   % presupuesto     = Gasto real / Presupuesto × 100
- *   Por cobrar        = Gastos del trabajo − Reembolsos recibidos
+ *   Por cobrar        = Gastos reembolsables − Reembolsos recibidos (histórico; se desglosa por #etiqueta)
  *   Patrimonio neto   = Activos (Banco + Efectivo + Por cobrar) − Pasivos (Tarjeta)
  *   Libre del mes     = Ingresos − Gastos − Fijos pendientes − Aporte a fondos (compras periódicas no hechas este mes)
  *   Fondo periódico   = (Costo ÷ Meses que dura) × meses transcurridos desde la última compra (tope: el costo)
@@ -49,6 +49,7 @@ function buildDashboard_(dataset, rawFilters) {
     budget: budget,
     fixed: fixed,
     balances: balances,
+    receivable: calculateReceivable_(dataset.movements),
     topExpenses: topExpenses_(current, 5),
     movements: serializeMovements_(current),
     pace: calculatePace_(ctx, filtered, fixed, budget),
@@ -147,6 +148,8 @@ function calculateKPIs_(ctx, s, p, balances, fixed, budget) {
     },
     available: { value: balances.current.disponible },
     receivable: { value: balances.current.porCobrar },
+    /** Reembolsables del periodo: informativo, no forman parte de ingresos ni gastos. */
+    reimbursable: { paid: s.work, refunded: s.refunds },
     netWorth: { value: balances.current.patrimonio },
     dailyAverage: { value: dailyAverage_(ctx, s.expenses) },
     free: null
@@ -722,6 +725,42 @@ function calculateDaily_(ctx, filtered, n) {
 /* ------------------------------------------------------------------ */
 /* Saldos y patrimonio                                                 */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Desglose de "Por cobrar": qué gastos reembolsables siguen abiertos y qué se cobró de cada uno.
+ * Agrupa por la primera #etiqueta de la descripción (los que no tienen van juntos en "Sin etiqueta").
+ * Cuando un grupo queda saldado se descarta su historial, así solo se ve lo pendiente.
+ * La suma de los pendientes es igual a balances.current.porCobrar.
+ */
+function calculateReceivable_(movements) {
+  const groups = {};
+  movements.forEach(function (m) { // ordenados por fecha
+    if (m.tipo !== 'gasto_trabajo' && m.tipo !== 'reembolso') return;
+    const tag = (String(m.descripcion || '').match(/#[0-9a-záéíóúñü_]+/i) || [''])[0];
+    const key = tag.toLowerCase();
+    const g = groups[key] || (groups[key] = { name: tag || 'Sin etiqueta', balance: 0, items: [] });
+    g.balance = round2(g.balance + (m.tipo === 'gasto_trabajo' ? m.monto : -m.monto));
+    g.items.push(m);
+    if (g.balance === 0) g.items = [];
+  });
+
+  const list = Object.keys(groups).map(function (k) { return groups[k]; })
+    .filter(function (g) { return g.balance !== 0; })
+    .map(function (g) {
+      const sum = function (tipo) {
+        return round2(g.items.reduce(function (s, m) { return s + (m.tipo === tipo ? m.monto : 0); }, 0));
+      };
+      return {
+        name: g.name,
+        paid: sum('gasto_trabajo'),
+        refunded: sum('reembolso'),
+        pending: g.balance,
+        items: serializeMovements_(g.items)
+      };
+    }).sort(function (a, b) { return b.pending - a.pending; });
+
+  return { total: round2(list.reduce(function (s, g) { return s + g.pending; }, 0)), groups: list };
+}
 
 /** Efecto de un movimiento en cada cuenta (usa la fecha real, no el periodo contable). */
 function applyMovementToBalance_(bal, m) {

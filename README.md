@@ -93,6 +93,8 @@ Funcionamiento:
 - **🎤 Dictar:** *"almuerzo 25 con Yape, ayer taxi 12 en efectivo y regalo para mi tío 80"* genera 3 tarjetas. Revisa, corrige lo marcado en amarillo y guarda.
 - **+ Agregar** (en Movimientos): registro manual.
 - **Inicio:** gasto del mes frente al mes anterior a la misma fecha, proyección de cierre, lo libre del mes, saldos, últimos 15 días, alertas, presupuestos y próximos pagos.
+  - Toca **Ingresos**, **Libre para el mes** o **Por cobrar** para ver qué movimientos forman cada total.
+  - El gasto del mes solo cuenta lo tuyo: lo que registras como *Gasto reembolsable* va a **Por cobrar**, no al gasto. Usa la misma *#etiqueta* en el gasto y en sus reembolsos para verlos juntos.
 - **‹ Mes ›:** cambia el periodo. Toca el nombre del mes para elegir otro mes o el año completo.
 - **Más:** saldos y patrimonio, análisis por grupo y ajustes.
 

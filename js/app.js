@@ -2,7 +2,7 @@
    app.js · estado, navegación, carga de datos y eventos
    ========================================================= */
 const App = (function () {
-  const VERSION = '1.4.1';
+  const VERSION = '1.5.0';
   const $ = function (id) { return document.getElementById(id); };
   const AUTO_KEY = 'mf.autoMs';
 
@@ -225,6 +225,19 @@ const App = (function () {
       '<div class="sheet-actions"><button class="btn" data-action="closeSheet">Entendido</button></div>');
   }
 
+  function showReceivable() {
+    // Datos guardados de una versión anterior: aún no traen el desglose.
+    if (!st.data.receivable) { UI.toast('Actualizando el desglose. Vuelve a tocar en unos segundos.'); load(true); return; }
+    UI.openSheet(Views.receivableDetail(st.data));
+  }
+
+  /** Busca un movimiento por id en todo lo que la app tiene cargado (periodo, más altos y por cobrar). */
+  function findMovement(id) {
+    const d = st.data;
+    const pending = ((d.receivable && d.receivable.groups) || []).reduce(function (l, g) { return l.concat(g.items); }, []);
+    return d.movements.concat(d.topExpenses, pending).filter(function (x) { return String(x.id) === id; })[0];
+  }
+
   /* ------------------------- Auto refresco ------------------------- */
   let autoTimer;
   function scheduleAuto() {
@@ -260,6 +273,8 @@ const App = (function () {
       else if (a === 'closeSheet') UI.closeSheet();
       else if (a === 'projection') showProjection();
       else if (a === 'free') showFree();
+      else if (a === 'income') UI.openSheet(Views.incomeDetail(st.data));
+      else if (a === 'receivable') showReceivable();
       else if (a === 'manual') Entry.manual();
       else if (a === 'toggle') el.parentElement.classList.toggle('open');
       else if (a === 'day') { st.table.day = el.dataset.date; st.table.kind = ''; setView('movimientos'); }
@@ -269,7 +284,7 @@ const App = (function () {
       else if (a === 'more') { st.table.limit += 80; rerender('movimientos'); }
       else if (a === 'moreTab') { st.moreTab = el.dataset.tab; rerender('mas'); }
       else if (a === 'mov') {
-        const m = st.data.movements.concat(st.data.topExpenses).filter(function (x) { return String(x.id) === el.dataset.id; })[0];
+        const m = findMovement(el.dataset.id);
         if (m) UI.openSheet(Views.movementDetail(m));
       } else if (a === 'logout') {
         if (Api.cfg.demo || confirmLogout()) { Api.logout(); st.data = null; showSetup(); }

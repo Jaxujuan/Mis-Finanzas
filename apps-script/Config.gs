@@ -121,7 +121,7 @@ const CONFIG = {
     MAX_FAILED_KEYS: 20,
     /** Cuántos meses de historial se usan para aprender (lugar → categoría, categoría → medio). */
     LEARN_MONTHS: 12,
-    VERSION: '1.1.0'
+    VERSION: '1.2.0'
   },
 
   /** Preguntas del Google Form (se buscan por título, sin importar tildes ni mayúsculas). */

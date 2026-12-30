@@ -224,6 +224,8 @@ svg { display: block; }
 .bal-chip { flex: 0 0 auto; background: var(--surface); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); min-width: 128px; }
 .bal-chip span { font-size: 12px; color: var(--muted); display: block; }
 .bal-chip b { font-size: 16px; }
+button.bal-chip, button.mini { border: 0; text-align: left; }
+.hero-note { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
 
 /* Bars (15 días) */
 .bars { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; align-items: end; height: 120px; }
